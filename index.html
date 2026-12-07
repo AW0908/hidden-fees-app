@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hidden Fees – Mock Delivery App (Prototype)</title>
+<style>
+  :root{
+    --bg:#eef1f5; --ink:#1d2230; --muted:#7a8191; --faint:#b3b8c3; --line:#e6e8ee;
+    --brand:#1f8a70; --brand-soft:#e4f4ef; --accent:#e4572e; --deal:#d62839;
+    --card:#ffffff; --panel:#20263a; --panel-ink:#e8ebf3; --hl:#fff4cc;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Noto Sans CJK SC","Microsoft YaHei",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+  button{font:inherit;cursor:pointer}
+
+  /* ---------- researcher panel ---------- */
+  .panel{background:var(--panel);color:var(--panel-ink);padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;position:sticky;top:0;z-index:10}
+  .panel .title{font-weight:700;letter-spacing:.2px;margin-right:6px}
+  .panel .title small{display:block;font-weight:400;color:#a9b0c3;font-size:11px}
+  .grp{display:flex;align-items:center;gap:6px;font-size:13px}
+  .grp > span{color:#a9b0c3}
+  .seg{display:inline-flex;background:#2d3550;border-radius:8px;padding:2px}
+  .seg button{border:0;background:transparent;color:#cfd5e4;padding:5px 10px;border-radius:6px;font-size:13px}
+  .seg button.on{background:#fff;color:var(--panel);font-weight:600}
+  .chk{display:flex;align-items:center;gap:6px;font-size:13px;color:#cfd5e4;cursor:pointer}
+  .panel .reset{margin-left:auto;border:1px solid #4a5476;background:transparent;color:#cfd5e4;border-radius:8px;padding:5px 10px;font-size:13px}
+
+  .stage{display:flex;justify-content:center;gap:28px;padding:22px 12px 40px;flex-wrap:wrap;align-items:flex-start}
+  .col{display:flex;flex-direction:column;align-items:center;gap:10px}
+  .col-label{font-weight:700;font-size:15px}
+  .col-label small{display:block;font-weight:400;color:var(--muted);font-size:12px;text-align:center}
+
+  /* ---------- phone ---------- */
+  .phone{width:360px;height:720px;background:#fafbfc;border-radius:34px;border:10px solid #151926;box-shadow:0 18px 40px rgba(20,25,40,.18);overflow:hidden;display:flex;flex-direction:column;position:relative}
+  .compare .phone{width:330px;height:640px;pointer-events:none}
+  .status{height:26px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 18px;font-size:11px;font-weight:600;color:#333}
+  .appbar{flex:none;padding:6px 14px 10px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);background:#fff}
+  .appbar .back{border:0;background:#f1f3f6;border-radius:50%;width:28px;height:28px;font-size:15px;line-height:28px;padding:0}
+  .appbar h1{font-size:16px;margin:0;font-weight:700}
+  .appbar h1 small{display:block;font-size:11px;color:var(--muted);font-weight:400}
+  .appbar .round{margin-left:auto;font-size:11px;color:var(--muted);text-align:right}
+  .scroll{flex:1;overflow-y:auto;padding:10px 12px 14px}
+  .compare .scroll{overflow:hidden}
+
+  /* restaurant list */
+  .addr{font-size:12px;color:var(--muted);margin:2px 2px 10px}
+  .rest{background:var(--card);border-radius:14px;padding:11px 12px;margin-bottom:10px;display:flex;gap:11px;align-items:flex-start;border:1px solid var(--line);position:relative;text-align:left;width:100%}
+  .rest:hover{border-color:#cfd3dc}
+  .thumb{width:54px;height:54px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;font-size:26px}
+  .rest .nm{font-weight:700;font-size:15px}
+  .rest .zh{font-weight:400;color:var(--muted);font-size:12px;margin-left:4px}
+  .rest .meta{font-size:11.5px;color:var(--muted);margin-top:2px}
+  .rest .from{font-size:12.5px;margin-top:4px}
+  .feeline{margin-top:4px;font-size:12px}
+  .fee-t0{color:var(--ink);background:#f2f4f7;border-radius:6px;padding:2px 6px;display:inline-block}
+  .fee-t1{color:var(--faint);font-size:10px}
+  .tag-off{display:inline-block;background:var(--deal);color:#fff;font-weight:700;font-size:10.5px;border-radius:4px;padding:1px 5px;margin-left:4px;vertical-align:1px}
+  .note{position:absolute;right:8px;top:8px;font-size:10px;font-weight:700;border-radius:5px;padding:2px 6px;background:var(--hl);color:#7a5a00;border:1px dashed #d9b84a}
+
+  /* menu page */
+  .rhead{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+  .rhead .feeline{margin-top:2px}
+  .sec{font-size:12px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin:12px 2px 6px}
+  .dish{display:flex;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 10px;margin-bottom:7px;gap:10px}
+  .dish .dn{flex:1;font-size:14px;font-weight:600}
+  .dish .dn small{display:block;font-weight:400;color:var(--muted);font-size:11.5px}
+  .dish .pr{font-weight:700;font-size:14px;min-width:50px;text-align:right}
+  .qty{display:flex;align-items:center;gap:6px}
+  .qty button{width:26px;height:26px;border-radius:50%;border:0;font-size:16px;line-height:26px;padding:0}
+  .qty .plus{background:var(--brand);color:#fff}
+  .qty .minus{background:#eef0f3;color:var(--ink)}
+  .qty span{min-width:14px;text-align:center;font-weight:700;font-size:13px}
+
+  /* bottom bar */
+  .bar{flex:none;background:#fff;border-top:1px solid var(--line);padding:10px 12px 14px;display:flex;align-items:center;gap:10px}
+  .bar .sum{flex:1}
+  .bar .lbl{font-size:11px;color:var(--muted)}
+  .bar .amt{font-size:21px;font-weight:800}
+  .bar .sub{font-size:10px;color:var(--faint)}
+  .cta{border:0;background:var(--brand);color:#fff;border-radius:22px;padding:11px 18px;font-weight:700;font-size:14px}
+  .cta[disabled]{background:#c7ccd6}
+  .cta.ghost{background:#eef0f3;color:var(--ink)}
+
+  /* checkout */
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px}
+  .line{display:flex;justify-content:space-between;font-size:13.5px;padding:3px 0}
+  .line.fee{color:#444}
+  .line.deal{color:var(--deal);font-weight:700}
+  .line.total{border-top:1px solid var(--line);margin-top:6px;padding-top:8px;font-size:16px;font-weight:800}
+  .budget{font-size:11.5px;color:var(--muted);margin-top:4px}
+  .banner{background:var(--brand-soft);color:#16634f;border-radius:10px;padding:7px 10px;font-size:12px;margin-bottom:10px;font-weight:600}
+  .alt{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:12.5px}
+  .alt:first-of-type{border-top:0}
+  .alt .an{flex:1;font-weight:600}
+  .alt .an small{display:block;font-weight:400;color:var(--muted);font-size:11px}
+  .alt .sw{border:1px solid var(--brand);color:var(--brand);background:#fff;border-radius:16px;padding:5px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+  .alt .sw.easy{background:var(--brand);color:#fff}
+  .actions{display:flex;gap:10px}
+  .actions .cta{flex:1}
+
+  /* done */
+  .done{text-align:center;padding:40px 18px}
+  .done .big{font-size:46px}
+  .done h2{margin:10px 0 6px}
+  .done p{color:var(--muted);font-size:13.5px;margin:4px 0}
+
+  /* explanation box */
+  .explain{max-width:300px;background:#fff;border-radius:14px;border:1px solid var(--line);padding:14px 16px;font-size:13px;line-height:1.45;color:#333}
+  .explain h3{margin:0 0 6px;font-size:14px}
+  .explain ul{padding-left:18px;margin:6px 0}
+  .explain .k{display:inline-block;background:var(--hl);border:1px dashed #d9b84a;color:#7a5a00;border-radius:5px;padding:0 5px;font-size:11px;font-weight:700}
+  @media (max-width:760px){.explain{display:none}}
+  @media (max-width:520px){
+    .panel{position:static;padding:8px 10px;gap:8px 12px}
+    .panel .title small{display:none}
+    .seg button{padding:5px 7px;font-size:12px}
+    .stage{padding:10px 0 20px}
+    .stage:not(.compare) .phone{width:100vw;height:auto;min-height:calc(100vh - 150px);border:0;border-radius:0;box-shadow:none}
+    .compare .phone{width:92vw;height:600px}
+  }
+
+  /* intro, recall, end, data log */
+  .intro h2{margin:6px 0 8px;font-size:19px}
+  .intro p,.intro li{font-size:13.5px;line-height:1.5;color:#333}
+  .intro ul{padding-left:18px;margin:6px 0 12px}
+  .field{margin:12px 0}
+  .field label{display:block;font-size:13px;font-weight:600;margin-bottom:5px}
+  .field select,.field input{width:100%;font:inherit;font-size:16px;padding:9px 10px;border:1px solid #cfd3dc;border-radius:10px;background:#fff}
+  .tag-thr{display:inline-block;background:#e4f4ef;color:#16634f;font-weight:700;font-size:10.5px;border-radius:4px;padding:1px 5px;margin-left:4px}
+  .skip{display:block;width:100%;border:1px dashed #c9ced8;background:transparent;border-radius:12px;padding:10px;color:var(--muted);font-size:13px;margin-top:4px}
+  .log{max-width:980px;width:100%;margin:0 auto 40px;padding:0 12px}
+  .log h3{font-size:14px;margin:0 0 4px}
+  .log p{font-size:12px;color:var(--muted);margin:0 0 8px}
+  .log .wrap{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:12px}
+  .log table{border-collapse:collapse;width:100%;font-size:12px;white-space:nowrap}
+  .log th,.log td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}
+  .log th:nth-child(-n+5),.log td:nth-child(-n+5){text-align:left}
+  .log th{background:#f6f7f9;font-weight:700}
+  .log td.one{font-weight:700;color:#16634f}
+  .draw{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;text-align:left;font-size:13px}
+</style>
+</head>
+<body>
+<div class="panel" id="panel"></div>
+<div id="stage"></div>
+
+<script>
+/* ==================================================================
+   Hidden Fees in Food Delivery Apps – clickable UI prototype
+   Mirrors the design of the research proposal:
+   - between subjects: T0 upfront / T1 drip / T2 drip + discount (d = ¥3)
+   - 16 rounds; price factor {0.8,1.0,1.2}, fee {0,3,6,9};
+     one fee-heavy (0.8, ¥9) and one fee-light (1.2, ¥0) restaurant per round
+   - 8 easy-switch rounds (basket transferred, revealed only at checkout)
+   - 8 threshold rounds (delivery fee waived for baskets of at least ¥30)
+   - recall question in one random round between 5 and 16
+   - 1 in 5 participants paid, one random round implemented
+   Not the experiment software (that will be built in oTree).
+   ================================================================== */
+{
+const BUDGET = 50, D = 3, THR = 30, ROUNDS = 16;
+
+const RESTS = [
+  { id:'noodle', name:'Noodle House', zh:'面馆', icon:'🍜', color:'#fde8d7', time:'28 min', rating:'4.7',
+    dishes:[ {id:'n1',name:'Beef noodles',zh:'牛肉面',p:19,type:'main',ref:true},
+             {id:'n2',name:'Pork dumplings (10)',zh:'猪肉水饺',p:16,type:'main'},
+             {id:'n3',name:'Smashed cucumber',zh:'拍黄瓜',p:6,type:'side',ref:true},
+             {id:'n4',name:'Marinated egg',zh:'卤蛋',p:4,type:'side'},
+             {id:'n5',name:'Soy milk',zh:'豆浆',p:4,type:'drink'} ] },
+  { id:'rice', name:'Rice Garden', zh:'饭园', icon:'🍛', color:'#e3f1dc', time:'32 min', rating:'4.6',
+    dishes:[ {id:'r1',name:'Kung Pao chicken rice',zh:'宫保鸡丁饭',p:19,type:'main',ref:true},
+             {id:'r2',name:'Tomato & egg rice',zh:'番茄炒蛋饭',p:16,type:'main'},
+             {id:'r3',name:'Seaweed soup',zh:'紫菜汤',p:6,type:'side',ref:true},
+             {id:'r4',name:'Spring rolls',zh:'春卷',p:7,type:'side'},
+             {id:'r5',name:'Iced tea',zh:'冰红茶',p:4,type:'drink'} ] },
+  { id:'spicy', name:'Spicy Pot', zh:'麻辣香锅', icon:'🌶️', color:'#fbe0e0', time:'35 min', rating:'4.5',
+    dishes:[ {id:'s1',name:'Spicy stir-fry pot',zh:'麻辣香锅',p:20,type:'main',ref:true},
+             {id:'s2',name:'Malatang bowl',zh:'麻辣烫',p:17,type:'main'},
+             {id:'s3',name:'Fried tofu',zh:'炸豆腐',p:5,type:'side',ref:true},
+             {id:'s4',name:'Steamed rice',zh:'米饭',p:2,type:'side'},
+             {id:'s5',name:'Sour plum drink',zh:'酸梅汤',p:5,type:'drink'} ] },
+  { id:'dump', name:'Dumpling Bar', zh:'饺子馆', icon:'🥟', color:'#e2ebfa', time:'30 min', rating:'4.8',
+    dishes:[ {id:'d1',name:'Pork & cabbage dumplings',zh:'白菜猪肉水饺',p:18,type:'main',ref:true},
+             {id:'d2',name:'Wonton soup',zh:'馄饨',p:15,type:'main'},
+             {id:'d3',name:'Pan-fried buns',zh:'生煎包',p:7,type:'side',ref:true},
+             {id:'d4',name:'Kelp salad',zh:'凉拌海带',p:6,type:'side'},
+             {id:'d5',name:'Green tea',zh:'绿茶',p:4,type:'drink'} ] },
+];
+const R = Object.fromEntries(RESTS.map(r=>[r.id,r]));
+const TREAT = {
+  T0:{label:'T0: Upfront', sub:'fee included in the running total'},
+  T1:{label:'T1: Drip', sub:'fee in small print, not in the total'},
+  T2:{label:'T2: Drip + discount', sub:'as T1, fee +¥3 and a “¥3 off” tag'},
+};
+
+// ---------------- round schedule (seeded, so it is the same every time) ----------------
+function rng(seed){ return ()=>{ seed|=0; seed=seed+0x6D2B79F5|0; let t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+const rnd = rng(2026);
+const pick = a => a[Math.floor(rnd()*a.length)];
+const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
+const split = f => ({pack:f/3, deliv:2*f/3});            // ¥0/3/6/9 -> packaging + delivery
+
+function makeSchedule(){
+  const later = Array.from({length:ROUNDS-1},(_,i)=>i+2);
+  const easy = new Set(shuffle(later).slice(0,8));
+  const thr  = new Set(shuffle(later).slice(0,8));
+  const recall = 5 + Math.floor(rnd()*12);
+  const rounds = [];
+  for(let k=1;k<=ROUNDS;k++){
+    let cfg;
+    if(k===1){ // the example round used on the slides and in Appendix B
+      cfg = { order:['noodle','rice','spicy','dump'],
+              factor:{noodle:0.8,rice:1.2,spicy:1.0,dump:1.0}, fee:{noodle:9,rice:0,spicy:3,dump:6},
+              role:{noodle:'fee-heavy',rice:'fee-light'}, thr:null };
+    } else {
+      const ids = shuffle(RESTS.map(r=>r.id));
+      const [h,l,...rest] = shuffle(ids);
+      cfg = { order:ids, factor:{}, fee:{}, role:{[h]:'fee-heavy',[l]:'fee-light'}, thr:null };
+      cfg.factor[h]=0.8; cfg.fee[h]=9; cfg.factor[l]=1.2; cfg.fee[l]=0;
+      rest.forEach(id=>{ cfg.factor[id]=pick([0.8,1.0,1.2]); cfg.fee[id]=pick([0,3,6,9]); });
+      if(thr.has(k)) cfg.thr = pick(ids.filter(id=>cfg.fee[id]>0));
+    }
+    cfg.easy = easy.has(k); cfg.threshold = !!cfg.thr; cfg.recall = (k===recall);
+    rounds.push(cfg);
+  }
+  return {rounds, recall};
+}
+const SCHED = makeSchedule();
+
+// ---------------- prices and fees ----------------
+const price = (cfg,r,d) => Math.round(d.p*cfg.factor[r.id]*2)/2;
+const dishTotal = (cfg,r,b) => r.dishes.reduce((s,d)=>s+(b[d.id]||0)*price(cfg,r,d),0);
+const refBasket = r => Object.fromEntries(r.dishes.filter(d=>d.ref).map(d=>[d.id,1]));
+const count = b => Object.values(b).reduce((a,c)=>a+c,0);
+const thrOn = (st,cfg,rid) => st.thrOn && cfg.thr===rid;
+function fees(st,cfg,rid,dt){                      // true fees that apply to a basket worth dt
+  const {pack,deliv} = split(cfg.fee[rid]);
+  const waived = thrOn(st,cfg,rid) && dt>=THR;
+  return {pack, deliv: waived?0:deliv, waived, total: pack+(waived?0:deliv)};
+}
+const listFee = (cfg,rid,t) => cfg.fee[rid] + (t==='T2'?D:0);   // displayed fee before any waiver
+const y = v => '¥' + (Number.isInteger(v) ? v : v.toFixed(1));
+const y1 = v => v.toFixed(1);
+const esc = v => String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---------------- state ----------------
+const S = { treat:'T1', view:'single', comparePage:'menu', notes:false, showLog:true,
+  page:'intro', round:1, easy:false, thrOn:false, rest:null, basket:{},
+  firstCheckout:null, switches:0, outcome:null, paid:0, log:[], draw:null };
+function startRound(k){
+  const cfg = SCHED.rounds[k-1];
+  Object.assign(S,{round:k, easy:cfg.easy, thrOn:cfg.threshold, page:'list', rest:null, basket:{},
+    firstCheckout:null, switches:0, outcome:null, paid:0, reached:false});
+}
+const cfgOf = st => SCHED.rounds[st.round-1];
+
+// ---------------- pieces ----------------
+function feeLine(st,cfg,r){
+  const f = listFee(cfg,r.id,st.treat);
+  const thr = thrOn(st,cfg,r.id) ? `<span class="tag-thr">Free delivery from ${y(THR)}</span>` : '';
+  if(st.treat==='T0') return `<div class="feeline"><span class="fee-t0">Delivery &amp; packaging ${y(f)} · included in total</span>${thr}</div>`;
+  if(st.treat==='T1') return `<div class="feeline"><span class="fee-t1">fees ${y(f)}</span>${thr}</div>`;
+  return `<div class="feeline"><span class="fee-t1">fees ${y(f)}</span><span class="tag-off">${y(D)} off</span>${thr}</div>`;
+}
+const statusBar = () => `<div class="status"><span>12:05</span><span>●●● 5G ▮</span></div>`;
+const roundInfo = st => `<div class="round">Round ${st.round} of ${ROUNDS}<br>Budget ${y(BUDGET)}</div>`;
+
+function pageIntro(){
+  return `${statusBar()}<div class="appbar"><h1>Welcome<small>Study on ordering food online · about 35 min</small></h1></div>
+  <div class="scroll intro">
+    <h2>Instructions</h2>
+    <ul>
+      <li>You will order lunch in a delivery app <b>16 times</b>. Choose dishes just as in the apps you normally use.</li>
+      <li>At checkout you can confirm, cancel, or switch to another restaurant. You can also decide not to order.</li>
+      <li>In each round you have a budget of <b>${y(BUDGET)}</b>. Money you do not spend is yours to keep.</li>
+      <li>One in five participants is selected at random. For them, one round is drawn and carried out for real: the meal is delivered and the rest of the budget is paid via WeChat Pay.</li>
+      <li>You receive ${y(10)} for completing the study.</li>
+    </ul>
+    <p style="color:var(--muted);font-size:12px">Restaurants and prices in this app are set by the researchers. The instructions are the same in all groups and do not mention fees.</p>
+    <button class="cta" style="width:100%;margin-top:6px" data-a="start">Start round 1</button>
+  </div>`;
+}
+
+function pageList(st){
+  const cfg = cfgOf(st);
+  const cards = cfg.order.map(id=>{
+    const r = R[id];
+    const from = Math.min(...r.dishes.filter(d=>d.type==='main').map(d=>price(cfg,r,d)));
+    const refP = dishTotal(cfg,r,refBasket(r));
+    const role = cfg.role[id];
+    const extra = st.notes ? `<div class="meta" style="color:#7a5a00">×${cfg.factor[id].toFixed(1)} · reference meal ${y(refP)} + fee ${y(cfg.fee[id])} = ${y(refP+cfg.fee[id])}</div>` : '';
+    return `<button class="rest" data-a="open" data-r="${id}">
+      <div class="thumb" style="background:${r.color}">${r.icon}</div>
+      <div style="flex:1">
+        <div class="nm">${r.name}<span class="zh">${r.zh}</span></div>
+        <div class="meta">★ ${r.rating} · ${r.time}</div>
+        <div class="from">Mains from <b>${y(from)}</b></div>
+        ${feeLine(st,cfg,r)}${extra}
+      </div>${st.notes&&role?`<span class="note">${role}</span>`:''}</button>`;
+  }).join('');
+  return `${statusBar()}
+    <div class="appbar"><h1>Lunch delivery<small>Choose a restaurant</small></h1>${roundInfo(st)}</div>
+    <div class="scroll"><div class="addr">📍 Deliver to: campus dormitory</div>${cards}
+      <button class="skip" data-a="noorder">Don’t order this round (keep ${y(BUDGET)})</button></div>`;
+}
+
+function pageMenu(st){
+  const cfg = cfgOf(st), r = R[st.rest], b = st.basket;
+  const groups = [['main','Mains'],['side','Sides'],['drink','Drinks']];
+  const list = groups.map(([t,lab])=>`<div class="sec">${lab}</div>` + r.dishes.filter(d=>d.type===t).map(d=>{
+    const q=b[d.id]||0;
+    return `<div class="dish"><div class="dn">${d.name}<small>${d.zh}</small></div>
+      <div class="pr">${y(price(cfg,r,d))}</div>
+      <div class="qty">${q?`<button class="minus" data-a="minus" data-d="${d.id}" aria-label="remove">−</button><span>${q}</span>`:''}
+      <button class="plus" data-a="plus" data-d="${d.id}" aria-label="add">+</button></div></div>`;
+  }).join('')).join('');
+  const dt = dishTotal(cfg,r,b), n = count(b), f = fees(st,cfg,r.id,dt);
+  let lbl, amt, sub='';
+  if(st.treat==='T0'){
+    lbl='Total incl. fees'; amt = n? dt+f.total : 0;
+    sub = n ? `dishes ${y(dt)} + fees ${y(f.total)}${f.waived?' (free delivery)':''}` : `fees of ${y(cfg.fee[r.id])} will be added`;
+  } else { lbl='Total'; amt = dt; sub = n ? `${n} item${n>1?'s':''}` : ''; }
+  if(n && thrOn(st,cfg,r.id) && dt<THR) sub += ` · add ${y(THR-dt)} for free delivery`;
+  const over = (dt+f.total) > BUDGET;
+  const role = cfg.role[r.id];
+  return `${statusBar()}
+    <div class="appbar"><button class="back" data-a="back" aria-label="back">‹</button>
+      <h1>${r.name}<small>${r.zh} · ★ ${r.rating} · ${r.time}</small></h1>
+      <div class="round">Round ${st.round}/${ROUNDS}</div></div>
+    <div class="scroll">
+      <div class="rhead"><div class="thumb" style="background:${r.color}">${r.icon}</div>
+        <div>${feeLine(st,cfg,r)}${st.notes&&role?`<div class="meta" style="color:#7a5a00;margin-top:4px">${role} restaurant</div>`:''}</div></div>
+      ${list}</div>
+    <div class="bar"><div class="sum"><div class="lbl">${lbl}</div><div class="amt">${y(amt)}</div><div class="sub">${over?'<span style="color:#d62839">over the ¥50 budget</span>':sub}</div></div>
+      <button class="cta" data-a="checkout" ${n&&!over?'':'disabled'}>Go to checkout</button></div>`;
+}
+
+function pageCheckout(st){
+  const cfg = cfgOf(st), r = R[st.rest], b = st.basket, t = st.treat;
+  const items = r.dishes.filter(d=>b[d.id]).map(d=>`<div class="line"><span>${b[d.id]>1?b[d.id]+'× ':''}${d.name}</span><span>${y1(b[d.id]*price(cfg,r,d))}</span></div>`).join('');
+  const dt = dishTotal(cfg,r,b), f = fees(st,cfg,r.id,dt), total = dt + f.total;
+  const feeLines = `<div class="line fee"><span>Packaging fee</span><span>${y1(f.pack + (t==='T2'?D:0))}</span></div>
+    <div class="line fee"><span>Delivery fee${f.waived?' (free from '+y(THR)+')':''}</span><span>${y1(f.deliv)}</span></div>
+    ${t==='T2'?`<div class="line deal"><span>Discount!</span><span>−${y1(D)}</span></div>`:''}`;
+  const alts = cfg.order.filter(id=>id!==r.id).map(id=>{
+    const o = R[id], meal = dishTotal(cfg,o,refBasket(o)), fo = fees(st,cfg,id,meal).total;
+    const feeTxt = t==='T0' ? `meal ${y(meal)} · fees ${y(fo)} · total ${y(meal+fo)}`
+                 : `meal ${y(meal)} · <span style="color:#9aa0ab">fees ${y(fo+(t==='T2'?D:0))}</span>${t==='T2'?`<span class="tag-off">${y(D)} off</span>`:''}`;
+    const role = cfg.role[id];
+    return `<div class="alt"><div class="an">${o.name} <span style="color:var(--muted);font-weight:400">${o.zh}</span>${st.notes&&role?` <span class="note" style="position:static">${role}</span>`:''}<small>${feeTxt}</small></div>
+      <button class="sw ${st.easy?'easy':''}" data-a="switch" data-r="${id}">${st.easy?'Keep basket →':'Switch'}</button></div>`;
+  }).join('');
+  return `${statusBar()}
+    <div class="appbar"><button class="back" data-a="back" aria-label="back">‹</button>
+      <h1>Checkout<small>${r.name} · ${r.zh}</small></h1><div class="round">Round ${st.round}/${ROUNDS}</div></div>
+    <div class="scroll">
+      <div class="card">${items}${feeLines}
+        <div class="line total"><span>Total</span><span>${y(total)}</span></div>
+        <div class="budget">Budget ${y(BUDGET)} · you keep ${y(BUDGET-total)}</div></div>
+      ${st.easy?`<div class="banner">In this round, your basket can be taken along if you switch.</div>`:''}
+      <div class="card"><div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:4px">OTHER RESTAURANTS</div>${alts}</div>
+    </div>
+    <div class="bar"><div class="actions" style="width:100%">
+      <button class="cta ghost" data-a="cancel">Cancel order</button>
+      <button class="cta" data-a="confirm">Confirm ${y(total)}</button></div></div>`;
+}
+
+function pageRecall(st){
+  const cfg = cfgOf(st), r = R[st.rest];
+  const restOpts = cfg.order.map(id=>`<option>${R[id].name}</option>`).join('');
+  const dishOpts = RESTS.flatMap(x=>x.dishes.filter(d=>d.type==='main')).map(d=>`<option>${d.name}</option>`).join('');
+  return `${statusBar()}<div class="appbar"><h1>Three short questions<small>About the order you just placed</small></h1></div>
+  <div class="scroll intro">
+    <div class="field"><label for="q1">1. Which restaurant did you order from?</label><select id="q1"><option value="">Please choose</option>${restOpts}</select></div>
+    <div class="field"><label for="q2">2. Which main dish did you choose?</label><select id="q2"><option value="">Please choose</option>${dishOpts}</select></div>
+    <div class="field"><label for="q3">3. How much did you pay in total for this order? (¥)</label><input id="q3" type="number" step="0.5" inputmode="decimal" placeholder="e.g. 25"></div>
+    <p style="font-size:12px;color:var(--muted)">If your answer to question 3 is within ¥0.5 of the true amount, you receive an extra ¥2.</p>
+    <button class="cta" style="width:100%" data-a="recall">Continue</button>
+  </div>`;
+}
+
+function pageDone(st){
+  const ok = st.outcome==='order', r = st.rest ? R[st.rest] : null, last = st.round>=ROUNDS;
+  return `${statusBar()}
+    <div class="appbar"><h1>${ok?'Order placed':'No order'}<small>Round ${st.round} of ${ROUNDS}</small></h1></div>
+    <div class="scroll"><div class="done">
+      <div class="big">${ok?'✅':'↩️'}</div>
+      <h2>${ok? r.name : st.outcome==='cancel'?'Order cancelled':'No order this round'}</h2>
+      ${ok?`<p>You paid <b>${y(st.paid)}</b> and keep <b>${y(BUDGET-st.paid)}</b> of your budget.</p>`:`<p>You keep the full budget of ${y(BUDGET)} in this round.</p>`}
+      <p style="margin-top:14px;font-size:12px">If this round is drawn for payment, it is carried out for real.</p>
+      <div style="margin-top:22px"><button class="cta" data-a="next">${last?'Finish and see payment':'Next round'}</button></div>
+    </div></div>`;
+}
+
+function pageEnd(st){
+  const d = st.draw;
+  let res = '';
+  if(d){
+    if(!d.selected) res = `<div class="draw">Not selected this time (probability 4 in 5). You receive the show-up fee of ${y(10)}${d.bonus?` and the recall bonus of ${y(2)}`:''}.</div>`;
+    else {
+      const e = st.log.find(x=>x.round===d.round);
+      res = `<div class="draw"><b>Selected!</b> Round ${d.round} was drawn.<br>${e&&e.Order?`Your meal from <b>${esc(R[e.finalRest].name)}</b> will be delivered, and you receive ${y(BUDGET-e.Spend)} via WeChat Pay.`:`You did not order in that round and receive ${y(BUDGET)} via WeChat Pay.`}<br>Plus show-up fee ${y(10)}${d.bonus?` and recall bonus ${y(2)}`:''}.</div>`;
+    }
+  }
+  return `${statusBar()}<div class="appbar"><h1>Study complete<small>All ${ROUNDS} rounds done</small></h1></div>
+  <div class="scroll intro">
+    <h2>Payment</h2>
+    <p>One in five participants is selected. For them, one of the ${ROUNDS} rounds is drawn at random and carried out for real. Each round is therefore implemented with probability 1/80.</p>
+    <p style="font-size:12px;color:var(--muted)">Next: a short survey (app use, usual fees, Cognitive Reflection Test).</p>
+    ${d?'':`<button class="cta" style="width:100%" data-a="draw">Simulate payment draw</button>`}
+    ${res}
+    <button class="cta ghost" style="width:100%;margin-top:12px" data-a="reset">Start again</button>
+  </div>`;
+}
+
+function phone(st){
+  const pages = {intro:pageIntro, list:pageList, menu:pageMenu, checkout:pageCheckout, recall:pageRecall, done:pageDone, end:pageEnd};
+  return `<div class="phone">${pages[st.page](st)}</div>`;
+}
+
+// ---------------- recording (Appendix E) ----------------
+function record(){
+  const cfg = cfgOf(S);
+  const ordered = S.outcome==='order';
+  S.log = S.log.filter(x=>x.round!==S.round);
+  S.log.push({ round:S.round, treat:S.treat, Easy:S.easy?1:0, Thr:S.thrOn?1:0,
+    firstRest:S.firstCheckout, finalRest:ordered?S.rest:null,
+    Checkout:S.reached?1:0, Order:ordered?1:0, Switch:S.switches>0?1:0,
+    Abandon:(S.reached&&S.outcome==='cancel')?1:0, Spend:ordered?S.paid:0,
+    FeeHeavy:(ordered&&cfg.role[S.rest]==='fee-heavy')?1:0, RecallErr:null, bonus:false });
+}
+function logTable(){
+  const nm = id => id?R[id].name:'–';
+  const rows = [...S.log].sort((a,b)=>a.round-b.round).map(e=>`<tr>
+    <td>${e.round}</td><td>${e.treat}</td><td>${e.Easy?'easy':'standard'}${e.Thr?', threshold':''}</td>
+    <td>${esc(nm(e.firstRest))}</td><td>${esc(nm(e.finalRest))}</td>
+    ${['Checkout','Order','Switch','Abandon'].map(k=>`<td class="${e[k]?'one':''}">${e[k]}</td>`).join('')}
+    <td>${e.Spend?e.Spend.toFixed(1):'0'}</td><td class="${e.FeeHeavy?'one':''}">${e.FeeHeavy}</td>
+    <td>${e.RecallErr===null?'':(e.RecallErr>0?'+':'')+e.RecallErr.toFixed(1)}</td></tr>`).join('');
+  return `<div class="log"><h3>Recorded data</h3>
+    <p>What the experiment stores for each round (variables as in Appendix E). Outcomes are recorded for every round, also without an order (intention-to-treat). The first restaurant at checkout identifies θ<sup>m</sup>, the confirmed order θ<sup>eff</sup>.</p>
+    <div class="wrap"><table><thead><tr><th>Round</th><th>Arm</th><th>Round type</th><th>First at checkout</th><th>Ordered from</th>
+      <th>Checkout</th><th>Order</th><th>Switch</th><th>Abandon</th><th>Spend</th><th>FeeHeavy</th><th>RecallErr</th></tr></thead>
+      <tbody>${rows||'<tr><td colspan="12" style="text-align:left;color:#7a8191">Nothing recorded yet – play a round.</td></tr>'}</tbody></table></div></div>`;
+}
+
+// ---------------- panel + stage ----------------
+function seg(name, opts, cur){
+  return `<span class="seg">${opts.map(([v,l])=>`<button data-a="set" data-k="${name}" data-v="${v}" class="${String(cur)===String(v)?'on':''}">${l}</button>`).join('')}</span>`;
+}
+function renderPanel(){
+  const single = S.view==='single';
+  document.getElementById('panel').innerHTML = `
+    <div class="title">Hidden Fees · App Prototype<small>Researcher controls (not visible to participants)</small></div>
+    <div class="grp"><span>View</span>${seg('view',[['single','Participant'],['compare','Compare T0 / T1 / T2']],S.view)}</div>
+    ${single
+      ? `<div class="grp"><span>Treatment</span>${seg('treat',[['T0','T0 Upfront'],['T1','T1 Drip'],['T2','T2 Drip + discount']],S.treat)}</div>
+         <div class="grp"><span>This round</span>${seg('easy',[['false','Standard'],['true','Easy-switch']],S.easy)}${seg('thrOn',[['false','No threshold'],['true','Threshold']],S.thrOn)}</div>`
+      : `<div class="grp"><span>Page</span>${seg('comparePage',[['list','Restaurant list'],['menu','Menu + basket'],['checkout','Checkout']],S.comparePage)}</div>`}
+    <label class="chk"><input type="checkbox" data-a="notes" ${S.notes?'checked':''}> Show annotations</label>
+    ${single?`<label class="chk"><input type="checkbox" data-a="showlog" ${S.showLog?'checked':''}> Show data</label>`:''}
+    <button class="reset" data-a="reset">Reset</button>`;
+}
+function explainBox(){
+  const t = TREAT[S.treat], cfg = cfgOf(S);
+  return `<div class="explain"><h3>${t.label}</h3><div style="color:var(--muted)">${t.sub}</div>
+    <ul>
+      <li><b>Same final price</b> in all arms – only the display differs.</li>
+      <li>Each round has one <b>fee-heavy</b> restaurant (dishes ×0.8, fee ¥9) and one <b>fee-light</b> one (×1.2, no fee): about the same total for a standard meal. The other two are drawn at random.</li>
+      <li><b>${S.easy?'Easy-switch round':'Standard round'}:</b> ${S.easy?'“Keep basket” moves a comparable meal (main + side) to the new restaurant.':'“Switch” opens the other restaurant with an empty basket.'} Participants learn this only at checkout.</li>
+      ${S.thrOn&&cfg.thr?`<li><b>Threshold round:</b> ${R[cfg.thr].name} waives its delivery fee for baskets of at least ${y(THR)}.</li>`:''}
+      ${cfg.recall?`<li><b>Recall round:</b> after confirming, the participant is asked how much she paid.</li>`:''}
+    </ul>
+    <div style="margin-top:8px;font-size:12px;color:var(--muted)">Schedule: easy-switch in 8 of 16 rounds, threshold in 8, recall in round ${SCHED.recall}. Tick <span class="k">Show annotations</span> to see which restaurant is fee-heavy.</div></div>`;
+}
+function demoState(t){
+  const base = {...S, treat:t, easy:false, thrOn:false, page:S.comparePage, rest:'noodle', basket:refBasket(R.noodle), round:1};
+  if(S.comparePage==='list') base.rest=null;
+  return base;
+}
+function render(){
+  renderPanel();
+  const stage = document.getElementById('stage');
+  if(S.view==='single'){
+    stage.className='';
+    stage.innerHTML = `<div class="stage"><div class="col">${phone(S)}</div>${explainBox()}</div>${S.showLog?logTable():''}`;
+  } else {
+    stage.className='';
+    stage.innerHTML = `<div class="stage compare">${['T0','T1','T2'].map(t=>`<div class="col"><div class="col-label">${TREAT[t].label}<small>${TREAT[t].sub}</small></div>${phone(demoState(t))}</div>`).join('')}</div>`;
+  }
+}
+
+// ---------------- actions ----------------
+document.addEventListener('click', e=>{
+  const el = e.target.closest('[data-a]'); if(!el) return;
+  const a = el.dataset.a, cfg = cfgOf(S);
+  if(a==='set'){ let v=el.dataset.v; if(v==='true')v=true; if(v==='false')v=false; S[el.dataset.k]=v;
+    if(el.dataset.k==='thrOn' && v && !cfg.thr){ cfg.thr = cfg.order.find(id=>cfg.fee[id]>0); } }
+  else if(a==='notes'){ S.notes = el.checked; }
+  else if(a==='showlog'){ S.showLog = el.checked; }
+  else if(a==='reset'){ S.log=[]; S.draw=null; S.page='intro'; S.round=1; }
+  else if(a==='start'){ startRound(1); }
+  else if(a==='open'){ S.rest=el.dataset.r; S.basket={}; S.page='menu'; }
+  else if(a==='plus'){ S.basket[el.dataset.d]=(S.basket[el.dataset.d]||0)+1; }
+  else if(a==='minus'){ const k=el.dataset.d; S.basket[k]--; if(S.basket[k]<=0) delete S.basket[k]; }
+  else if(a==='back'){ if(S.page==='checkout'){S.page='menu';} else {S.page='list';S.basket={};S.rest=null;} }
+  else if(a==='checkout'){ S.page='checkout'; S.reached=true; if(!S.firstCheckout) S.firstCheckout=S.rest; }
+  else if(a==='switch'){
+    S.switches++; S.rest=el.dataset.r;
+    if(S.easy){ S.basket=refBasket(R[S.rest]); S.page='checkout'; }   // comparable basket transferred
+    else { S.basket={}; S.page='menu'; }                                // start over with an empty basket
+  }
+  else if(a==='noorder'){ S.outcome='none'; S.paid=0; record(); S.page='done'; }
+  else if(a==='cancel'){ S.outcome='cancel'; S.paid=0; record(); S.page='done'; }
+  else if(a==='confirm'){ const r=R[S.rest], dt=dishTotal(cfg,r,S.basket);
+    S.outcome='order'; S.paid=dt+fees(S,cfg,S.rest,dt).total; record(); S.page = cfg.recall ? 'recall' : 'done'; }
+  else if(a==='recall'){ const v=parseFloat(document.getElementById('q3').value);
+    const entry=S.log.find(x=>x.round===S.round);
+    if(entry && !isNaN(v)){ entry.RecallErr = v - S.paid; entry.bonus = Math.abs(v-S.paid)<=0.5; }
+    S.page='done'; }
+  else if(a==='next'){ if(S.round<ROUNDS) startRound(S.round+1); else S.page='end'; }
+  else if(a==='draw'){ const bonus = S.log.some(x=>x.bonus);
+    S.draw = Math.random()<0.2 ? {selected:true, round:1+Math.floor(Math.random()*ROUNDS), bonus} : {selected:false, bonus}; }
+  else return;
+  render();
+});
+startRound(1); S.page='intro';
+render();
+}
+
+</script>
+</body>
+</html>
