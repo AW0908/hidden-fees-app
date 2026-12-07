@@ -345,10 +345,11 @@ function pageCheckout(st){
     ${t==='T2'?`<div class="line deal"><span>Discount!</span><span>−${y1(D)}</span></div>`:''}`;
   const alts = cfg.order.filter(id=>id!==r.id).map(id=>{
     const o = R[id], meal = dishTotal(cfg,o,refBasket(o)), fo = fees(st,cfg,id,meal).total;
-    const feeTxt = t==='T0' ? `meal ${y(meal)} · fees ${y(fo)} · total ${y(meal+fo)}`
-                 : `meal ${y(meal)} · <span style="color:#9aa0ab">fees ${y(fo+(t==='T2'?D:0))}</span>${t==='T2'?`<span class="tag-off">${y(D)} off</span>`:''}`;
+    // Option B (proposal, Appendix B): in all arms, menu price + fee = total, itemized like the own bill
+    const feeTxt = t==='T2' ? `${y(meal)} + fee ${y(fo+D)} − ${y(D)} = <b>${y(meal+fo)}</b>`
+                            : `${y(meal)} + fee ${y(fo)} = <b>${y(meal+fo)}</b>`;
     const role = cfg.role[id];
-    return `<div class="alt"><div class="an">${o.name} <span style="color:var(--muted);font-weight:400">${o.zh}</span>${st.notes&&role?` <span class="note" style="position:static">${role}</span>`:''}<small>${feeTxt}</small></div>
+    return `<div class="alt"><div class="an">${o.name} <span style="color:var(--muted);font-weight:400">${o.zh}</span>${t==='T2'?`<span class="tag-off">${y(D)} off</span>`:''}${st.notes&&role?` <span class="note" style="position:static">${role}</span>`:''}<small>${feeTxt}</small></div>
       <button class="sw ${st.easy?'easy':''}" data-a="switch" data-r="${id}">${st.easy?'Keep basket →':'Switch'}</button></div>`;
   }).join('');
   return `${statusBar()}
